@@ -21,19 +21,27 @@ def load_data():
 kpis, clean_df, rfm, cat, state, pay, monthly, dq = load_data()
 
 st.title("📊 Smart-Commerce Revenue, Retention & Data Quality Engine")
-st.caption("End-to-End Business Intelligence Pipeline | Built with Python, Pandas, RFM Modeling & Streamlit")
+st.caption("Pan-India E-Commerce Business Intelligence Pipeline | Built with Python, Pandas, RFM Modeling & Streamlit")
 
 # Sidebar Filters
 st.sidebar.header("🔍 Interactive Filters")
-regions = ["All"] + sorted(clean_df["DeliveryRegion"].dropna().unique().tolist())
-selected_region = st.sidebar.selectbox("Delivery Region", regions)
 
-statuses = ["All"] + sorted(clean_df["DeliveryStatus"].dropna().unique().tolist())
-selected_status = st.sidebar.selectbox("Delivery Status", statuses)
+regions = ["All India"] + sorted([r for r in clean_df["DeliveryRegion"].dropna().unique().tolist() if r != "Unknown"])
+selected_region = st.sidebar.selectbox("India Zone / Region", regions)
 
 filtered_df = clean_df.copy()
-if selected_region != "All":
+if selected_region != "All India":
     filtered_df = filtered_df[filtered_df["DeliveryRegion"] == selected_region]
+
+# State Filter (dynamic based on selected zone)
+if "State" in filtered_df.columns:
+    states = ["All States"] + sorted(filtered_df["State"].dropna().unique().tolist())
+    selected_state = st.sidebar.selectbox("State", states)
+    if selected_state != "All States":
+        filtered_df = filtered_df[filtered_df["State"] == selected_state]
+
+statuses = ["All"] + sorted(filtered_df["DeliveryStatus"].dropna().unique().tolist())
+selected_status = st.sidebar.selectbox("Delivery Status", statuses)
 if selected_status != "All":
     filtered_df = filtered_df[filtered_df["DeliveryStatus"] == selected_status]
 
@@ -42,8 +50,8 @@ c1, c2, c3, c4, c5 = st.columns(5)
 c1.metric("Total Revenue", f"₹{filtered_df['Revenue'].sum()/1e7:.2f} Cr")
 c2.metric("Net Profit", f"₹{filtered_df['Profit'].sum()/1e7:.2f} Cr")
 c3.metric("Total Orders", f"{len(filtered_df):,}")
-c4.metric("Avg Order Value", f"₹{filtered_df['Revenue'].mean():,.0f}")
-c5.metric("Avg Delivery Time", f"{filtered_df['Delivery_Days'].mean():.1f} Days")
+c4.metric("Avg Order Value", f"₹{filtered_df['Revenue'].mean():,.0f}" if len(filtered_df) else "₹0")
+c5.metric("Avg Delivery Time", f"{filtered_df['Delivery_Days'].mean():.1f} Days" if len(filtered_df) else "0 Days")
 
 st.divider()
 
@@ -62,7 +70,7 @@ with tab1:
             monthly, x="Order_Month", y=["Revenue", "Profit"],
             markers=True, template="plotly_dark"
         )
-        st.plotly_chart(fig_m, use_container_width=True)
+        st.plotly_chart(fig_m, width="stretch")
     with col2:
         st.subheader("Top 10 Sub-Categories by Revenue")
         fig_c = px.bar(
@@ -70,24 +78,24 @@ with tab1:
             orientation="h", color="Total_Profit", template="plotly_dark"
         )
         fig_c.update_layout(yaxis=dict(autorange="reversed"))
-        st.plotly_chart(fig_c, use_container_width=True)
+        st.plotly_chart(fig_c, width="stretch")
 
 with tab2:
     st.subheader("RFM Customer Segmentation (Recency, Frequency, Monetary)")
-    c1, c2 = st.columns(2)
+    c1, col_r2 = st.columns(2)
     with c1:
         fig_rfm_rev = px.pie(
             rfm, names="Segment", values="Total_Revenue",
             title="Revenue Contribution by Customer Segment", hole=0.45, template="plotly_dark"
         )
-        st.plotly_chart(fig_rfm_rev, use_container_width=True)
-    with c2:
+        st.plotly_chart(fig_rfm_rev, width="stretch")
+    with col_r2:
         fig_rfm_cnt = px.bar(
             rfm, x="Segment", y="Customers", color="Avg_Frequency",
             title="Customer Count & Order Frequency by Segment", template="plotly_dark"
         )
-        st.plotly_chart(fig_rfm_cnt, use_container_width=True)
-    st.dataframe(rfm, use_container_width=True, hide_index=True)
+        st.plotly_chart(fig_rfm_cnt, width="stretch")
+    st.dataframe(rfm, width="stretch", hide_index=True)
 
 with tab3:
     st.error(f"⚠️ Critical Finding: ₹{kpis['undelivered_revenue_leakage']/1e7:.2f} Cr revenue is tied up in Undelivered Orders ({100 - kpis['delivery_success_rate_pct']:.1f}% non-delivery rate).")
@@ -98,10 +106,10 @@ with tab3:
             pay, x="PaymentMode", y="Undelivered_Pct", color="Orders",
             text="Undelivered_Pct", template="plotly_dark"
         )
-        st.plotly_chart(fig_pay, use_container_width=True)
+        st.plotly_chart(fig_pay, width="stretch")
     with c2:
-        st.subheader("Top 10 States by Revenue & Delivery Bottlenecks")
-        st.dataframe(state.head(10), use_container_width=True, hide_index=True)
+        st.subheader("Top 10 Indian States by Revenue & Delivery Bottlenecks")
+        st.dataframe(state.head(10), width="stretch", hide_index=True)
 
 with tab4:
     st.subheader("Pre-Cleaning Automated Data Quality Audit (`docs/data_quality_report.csv`)")
@@ -110,5 +118,5 @@ with tab4:
         dq[dq["Missing_Percentage"] > 0], x="Column", y="Missing_Percentage",
         color="Missing_Count", title="Missing Data % Across Raw Columns", template="plotly_dark"
     )
-    st.plotly_chart(fig_dq, use_container_width=True)
-    st.dataframe(dq, use_container_width=True, hide_index=True)
+    st.plotly_chart(fig_dq, width="stretch")
+    st.dataframe(dq, width="stretch", hide_index=True)
