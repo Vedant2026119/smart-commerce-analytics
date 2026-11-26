@@ -1,0 +1,11 @@
+{
+  "total_orders": 40000,
+  "unique_customers": 38175,
+  "total_revenue": 837780604.41,
+  "total_profit": 227416506.45,
+  "avg_profit_margin_pct": 27.15,
+  "delivery_success_rate_pct": 33.45,
+  "undelivered_revenue_leakage": 389442902.61,
+  "avg_order_value": 20944.52,
+  "avg_delivery_days": 16.8
+}
